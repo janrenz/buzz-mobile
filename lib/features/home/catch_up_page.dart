@@ -1,4 +1,5 @@
 import '../../shared/widgets/use_scroll_to_top_on.dart';
+
 import 'dart:async';
 
 import 'package:duo_kit/duo_kit.dart';
@@ -6,6 +7,7 @@ import 'package:duo_kit/duo_kit.dart';
 import '../../shared/widgets/duo_toolbar.dart';
 import '../../shared/widgets/buzz_navigation_metrics.dart';
 import '../../shared/widgets/pause_when_hidden.dart';
+import '../../shared/platform/device_idiom.dart';
 import '../../shared/widgets/skeleton.dart';
 
 import 'dart:ui' as ui;
@@ -380,13 +382,18 @@ class CatchUpPage extends HookConsumerWidget {
         ? 190.0
         : tabBarTopInset! + Grid.xs - Grid.half;
     final content = Padding(
-      padding: EdgeInsets.fromLTRB(Grid.half, 0, Grid.half, feedBottomPadding),
+      padding: EdgeInsets.fromLTRB(
+        _cardInset(context),
+        0,
+        _cardInset(context),
+        feedBottomPadding,
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final height in [312.0, 344.0])
             Padding(
-              padding: const EdgeInsets.only(bottom: Grid.half),
+              padding: EdgeInsets.only(bottom: _cardGap(context)),
               child: Card(
                 margin: EdgeInsets.zero,
                 color: colors.card,
@@ -734,7 +741,7 @@ class CatchUpPage extends HookConsumerWidget {
             );
           } else if (firstSection != null) {
             firstCard = Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Grid.half),
+              padding: EdgeInsets.symmetric(horizontal: _cardInset(context)),
               child: buildCard(firstSection.first),
             );
           } else {
@@ -776,13 +783,13 @@ class CatchUpPage extends HookConsumerWidget {
         if (!identical(section, firstSection))
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Grid.half),
+              padding: EdgeInsets.symmetric(horizontal: _cardInset(context)),
               child: buildCard(section.first),
             ),
           ),
         if (section.length > 1)
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: Grid.half),
+            padding: EdgeInsets.symmetric(horizontal: _cardInset(context)),
             sliver: SliverList.builder(
               itemCount: section.length - 1,
               findChildIndexCallback: (key) {
@@ -924,3 +931,19 @@ class _VisibleHomeValue<T> extends HookConsumerWidget {
     return useMemoized(() => builder(latest.value), [builder, latest.value]);
   }
 }
+
+/// Whether Home's feed is on an iPad, whose cards sit inset from the
+/// workspace's edges with room between them, as Apple's cards do there.
+/// A phone keeps its edge-to-edge cards.
+bool _iPadFeed(BuildContext context) =>
+    defaultTargetPlatform == TargetPlatform.iOS &&
+    deviceIsIPad &&
+    MediaQuery.sizeOf(context).shortestSide >= 600;
+
+/// Space between a feed card and the workspace's side edges.
+double _cardInset(BuildContext context) =>
+    _iPadFeed(context) ? Grid.gutter : Grid.half;
+
+/// Space below each feed card.
+double _cardGap(BuildContext context) =>
+    _iPadFeed(context) ? Grid.twelve : Grid.half;

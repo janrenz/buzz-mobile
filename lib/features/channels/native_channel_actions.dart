@@ -334,6 +334,7 @@ String _channelActionSymbol(IconData? icon) => switch (icon) {
   BuzzIcons.headphones => 'headphones',
   BuzzIcons.starOff => 'star',
   BuzzIcons.folderInput => 'folder',
+  BuzzIcons.galleryThumbnails => 'rectangle.on.rectangle',
   BuzzIcons.bell => 'bell',
   BuzzIcons.bellOff => 'bell.slash',
   BuzzIcons.settings => 'gearshape',

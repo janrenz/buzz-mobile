@@ -127,4 +127,15 @@ void main() {
     expect(compactMessageAvatarSize, 42);
     expect(messageAvatarContentGap, Grid.twelve);
   });
+
+  test('text bubbles keep a readable width on wide windows', () {
+    for (final (window, expected) in [
+      (390.0, 292.5),
+      (744.0, 558.0),
+      (1194.0, 680.0),
+      (1366.0, 680.0),
+    ]) {
+      expect(messageTextMaxWidth(window), expected, reason: 'window $window');
+    }
+  });
 }

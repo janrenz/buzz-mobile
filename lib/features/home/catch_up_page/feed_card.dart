@@ -547,7 +547,7 @@ class _FeedCard extends HookConsumerWidget {
             markRead(item),
       },
       child: Padding(
-        padding: const EdgeInsets.only(bottom: Grid.half),
+        padding: EdgeInsets.only(bottom: _cardGap(context)),
         child: _MarkReadSwipe(
           id: item.id,
           onRead: () => markRead(item),

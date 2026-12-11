@@ -94,30 +94,33 @@ class ChannelDetailPage extends HookConsumerWidget {
         body: const Center(child: BuzzLoadingIndicator()),
       );
     }
-    return CoveredRouteKeyboardInsets(
-      child: _ResolvedChannelDetailPage(
-        key: ValueKey((channel.id, placed)),
-        channel: current,
-        personalChat: placed,
-        welcomeAgent: current.isDm
-            ? ref.watch(bestieWelcomeProvider(channel.id))
-            : null,
-        placementKnown:
-            placed ||
-            groups != null ||
-            placement != ChannelRoutePlacement.unresolved,
-        initialAssistant: initialAssistant,
-        initialMessageId: initialMessageId,
-        initialThreadRootId: initialThreadRootId,
-        messageTarget: messageTarget,
-        pendingTarget: pendingTarget,
-        showThreadInPlace: (thread) {
-          timelineHosted.value = false;
-          inPlaceThread.value = thread;
-        },
-        targetsAwaitWindow: targetsAwaitWindow,
-        initialThreadRouteBehavior: initialThreadRouteBehavior,
-        focusComposer: focusComposer,
+    // Threads open beside the conversation when the window has room.
+    return ThreadSidePanelHost(
+      child: CoveredRouteKeyboardInsets(
+        child: _ResolvedChannelDetailPage(
+          key: ValueKey((channel.id, placed)),
+          channel: current,
+          personalChat: placed,
+          welcomeAgent: current.isDm
+              ? ref.watch(bestieWelcomeProvider(channel.id))
+              : null,
+          placementKnown:
+              placed ||
+              groups != null ||
+              placement != ChannelRoutePlacement.unresolved,
+          initialAssistant: initialAssistant,
+          initialMessageId: initialMessageId,
+          initialThreadRootId: initialThreadRootId,
+          messageTarget: messageTarget,
+          pendingTarget: pendingTarget,
+          showThreadInPlace: (thread) {
+            timelineHosted.value = false;
+            inPlaceThread.value = thread;
+          },
+          targetsAwaitWindow: targetsAwaitWindow,
+          initialThreadRouteBehavior: initialThreadRouteBehavior,
+          focusComposer: focusComposer,
+        ),
       ),
     );
   }

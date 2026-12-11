@@ -238,6 +238,24 @@ class _MessageLongPressRegion extends HookWidget {
                     if (onTarget.value) recognize();
                   },
               ),
+          // A secondary click (right click, or two-finger click on an iPad
+          // trackpad) opens the same actions as a hold, as it does on desktop.
+          TapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                TapGestureRecognizer.new,
+                (recognizer) => recognizer
+                  ..onSecondaryTapDown = (details) {
+                    onTarget.value =
+                        !targetsOnly ||
+                        messageLongPressTargetAt(
+                          context.findRenderObject(),
+                          details.globalPosition,
+                        );
+                  }
+                  ..onSecondaryTapUp = (_) {
+                    if (onTarget.value) recognize();
+                  },
+              ),
         },
         child: InkWell(
           onTap: onTap,

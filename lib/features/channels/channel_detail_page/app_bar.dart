@@ -410,6 +410,14 @@ FrostedAppBar _useChannelAppBar(
     nativeTitleRefreshing: refreshing,
     onNativeTitlePressed: openDetails,
     nativeActions: [
+      // Beside the list, the conversation's own header carries its details,
+      // as iPad split views keep a pane's actions in that pane.
+      if (!implyLeading && deviceIsIPad)
+        IosNavigationAction(
+          label: 'Members and details',
+          symbol: 'person.2',
+          onPressed: openDetails,
+        ),
       if (huddleEvents != null)
         _huddleNavigationAction(
           context,
@@ -432,6 +440,13 @@ FrostedAppBar _useChannelAppBar(
       onTap: openDetails,
     ),
     actions: [
+      if (!implyLeading && deviceIsIPad)
+        IconButton(
+          key: const ValueKey('channel-header-details'),
+          tooltip: 'Members and details',
+          icon: const Icon(BuzzIcons.users),
+          onPressed: openDetails,
+        ),
       if (huddleEvents != null)
         _HuddleButton(
           voiceAgent: voiceAgent,

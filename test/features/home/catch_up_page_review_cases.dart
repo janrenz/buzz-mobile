@@ -211,8 +211,9 @@ void _reviewRegressionTests() {
   testWidgets(
     'HomePage tab switches reuse both inventories and visible message bodies',
     (tester) async {
-      await tester.binding.setSurfaceSize(const Size(390, 844));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+      // A phone, whose tab bar floats at the bottom.
+      tester.view.physicalSize =
+          const Size(390, 844) * tester.view.devicePixelRatio;
       tester.view.viewPadding = FakeViewPadding(
         bottom: 34 * tester.view.devicePixelRatio,
       );

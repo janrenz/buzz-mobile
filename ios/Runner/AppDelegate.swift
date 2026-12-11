@@ -174,6 +174,13 @@ import os.log
     if let registrar = engine.registrar(forPlugin: "ActiveDaysWheel") {
       registrar.register(ActiveDaysWheelFactory(messenger: registrar.messenger()), withId: "buzz/active_days_wheel")
     }
+    if let registrar = engine.registrar(forPlugin: "BuzzDeviceIdiom") {
+      let idiom = FlutterMethodChannel(name: "buzz/device_idiom", binaryMessenger: registrar.messenger())
+      idiom.setMethodCallHandler { call, result in
+        guard call.method == "isPad" else { result(FlutterMethodNotImplemented); return }
+        result(UIDevice.current.userInterfaceIdiom == .pad)
+      }
+    }
     if let registrar = engine.registrar(forPlugin: "BuzzIosMediaCarousel") {
       registrar.register(IosMediaCarouselFactory(messenger: registrar.messenger()), withId: "buzz/ios_media_carousel")
     }

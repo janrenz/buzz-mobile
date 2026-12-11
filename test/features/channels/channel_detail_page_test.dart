@@ -153,6 +153,8 @@ import 'package:buzz/shared/widgets/skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/message_link_finders.dart';
+import 'package:buzz/features/channels/thread_side_panel.dart';
+import 'package:buzz/shared/widgets/pane_divider.dart';
 import '../../helpers/thread_ids.dart';
 import '../../helpers/widget_helpers.dart';
 
@@ -19096,6 +19098,10 @@ void main() {
     testWidgets('an agent working in a thread shows on its root message', (
       tester,
     ) async {
+      // A phone, where the thread opens over its channel.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(402, 874);
+      addTearDown(tester.view.reset);
       final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final prompt = _textMsg(
         id: threadIdRoot,

@@ -1,4 +1,5 @@
 import 'package:buzz/shared/widgets/android_expanding_menu_button.dart';
+import 'package:buzz/shared/platform/device_idiom.dart';
 import 'package:buzz/features/channels/channel_sections/pin_shortcuts.dart';
 import 'package:buzz/shared/widgets/bee_refresh_indicator.dart';
 import 'package:buzz/features/home/catch_up_page.dart';
@@ -454,10 +455,10 @@ void main() {
   const voiceNoteNotice = 'Finish or discard your voice note first';
   const attachmentsNotice = 'Send or remove your attachments first';
 
-  /// An 11-inch iPad in landscape: the sidebar and conversation side by side.
+  // A portrait tablet: side by side, with its tabs floating at the bottom.
   void useTablet(WidgetTester tester) {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1194, 834);
+    tester.view.physicalSize = const Size(834, 1194);
     addTearDown(tester.view.reset);
   }
 
@@ -502,7 +503,7 @@ void main() {
     }
   });
 
-  testWidgets('Activity\'s chat takes the full height beside its list', (
+  testWidgets('Activity\'s chat and list take the full height above the tabs', (
     tester,
   ) async {
     useTablet(tester);
@@ -527,17 +528,24 @@ void main() {
       label: 'Activity chat',
     );
     await tester.pumpAndSettle();
-    // Only the list clears the tab bar; the chat, like Messages', doesn't.
+    // The tabs float at the window's bottom: Activity's chat keeps a
+    // Messages chat's room above them, its list ends above them, and both
+    // reach the window's top.
     expect(
       MediaQuery.viewPaddingOf(activityChat.context()).bottom,
       messagesBottom,
     );
-    expect(
-      MediaQuery.viewPaddingOf(
-        tester.element(find.byType(ActivityPage)),
-      ).bottom,
-      greaterThan(messagesBottom),
+    final tabs = tester.getRect(
+      find.byKey(const ValueKey('tablet-bottom-tabs')),
     );
+    expect(tabs.bottom, greaterThan(1194 - 100));
+    final activityList = tester.element(find.byType(ActivityPage));
+    expect(
+      MediaQuery.viewPaddingOf(activityList).bottom,
+      greaterThanOrEqualTo(1194 - tabs.top),
+    );
+    expect(MediaQuery.viewPaddingOf(activityChat.context()).top, 0);
+    expect(MediaQuery.viewPaddingOf(activityList).top, 0);
   });
 
   testWidgets('stepping to a chat the gate refuses stays on the tab', (
@@ -700,11 +708,32 @@ void main() {
           (false, attachmentsNotice),
         ]) {
           chat.record(recording);
-          tester
-              .widget<CatchUpPage>(find.byType(CatchUpPage))
-              .communityActions
+          // The community menu leads Home's header.
+          final menu = tester.widget(
+            find
+                .byWidgetPredicate(
+                  (w) => switch (w) {
+                    IosMessageCreateButton(:final accessibilityLabel) =>
+                      accessibilityLabel == 'Community menu',
+                    AndroidExpandingMenuButton(:final label) =>
+                      label == 'Community menu',
+                    _ => false,
+                  },
+                )
+                .first,
+          );
+          final actions = switch (menu) {
+            IosMessageCreateButton(:final actions) => actions,
+            AndroidExpandingMenuButton(:final actions) => actions,
+            _ =>
+              const <
+                ({String label, String symbol, VoidCallback? onPressed})
+              >[],
+          };
+          actions
               .firstWhere((action) => action.label == 'Switch community')
-              .onPressed();
+              .onPressed
+              ?.call();
           await tester.pumpAndSettle();
           expect(find.text(notice), findsOneWidget, reason: '$scenario');
           expect(find.text('Conversation'), findsOneWidget);
@@ -1305,7 +1334,7 @@ void main() {
     expect(find.text('Old community chat', skipOffstage: false), findsNothing);
   });
 
-  testWidgets('a tablet keeps its tab bar to the list on every tab', (
+  testWidgets('a tablet floats its tabs at the window\'s bottom center', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -1314,21 +1343,35 @@ void main() {
     await pumpMessages(tester, await buildHome(agentsTab: true));
     MessagesNavigationBar bar() =>
         tester.widget(find.byType(MessagesNavigationBar));
-    final listRight = tester.getRect(find.byType(ChannelsPage)).right;
     for (final tab in MobileTab.values) {
       bar().selectTab(tab);
       await tester.pumpAndSettle();
-      for (final control in [
-        find.byType(MessagesNavigationBar),
+      // As YouTube's and Photos' tabs on an iPad: one pill at the bottom
+      // center of the window, over the list and the conversation, with New
+      // after the tabs.
+      final tabs = tester.getRect(find.byType(MessagesNavigationBar));
+      final newButton = tester.getRect(
         find.byKey(const ValueKey('home-bottom-new')),
-        find.byType(MobileTabFooterBackdrop),
-      ]) {
-        expect(
-          tester.getRect(control).right,
-          lessThanOrEqualTo(listRight),
-          reason: '${tab.name} $control',
-        );
-      }
+      );
+      final pill = Rect.fromLTRB(
+        tabs.left,
+        tabs.top,
+        newButton.right,
+        tabs.bottom,
+      );
+      expect(
+        pill.center.dx,
+        moreOrLessEquals(512, epsilon: 2),
+        reason: tab.name,
+      );
+      expect(tabs.top, greaterThan(768 - 120), reason: tab.name);
+      expect(
+        newButton.left,
+        greaterThanOrEqualTo(tabs.right),
+        reason: tab.name,
+      );
+      expect(find.byType(MobileTabFooterBackdrop), findsNothing);
+      expect(find.byTooltip('Hide sidebar'), findsNothing);
     }
   });
 
@@ -1801,10 +1844,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await pumpMessages(tester, await buildHome());
-    MessagesNavigationBar bar() =>
-        tester.widget(find.byType(MessagesNavigationBar));
-    bar().selectTab(MobileTab.activity);
-    await tester.pumpAndSettle();
+    // A landscape tablet floats its tabs at the window's bottom.
+    Future<void> select(MobileTab tab) async {
+      tester
+          .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
+          .selectTab(tab);
+      await tester.pumpAndSettle();
+    }
+
+    await select(MobileTab.activity);
     final chat = openWorkingChat(
       tester,
       activityPane(tester),
@@ -1812,8 +1860,7 @@ void main() {
       label: 'Activity chat',
     );
     await tester.pumpAndSettle();
-    bar().selectTab(MobileTab.messages);
-    await tester.pumpAndSettle();
+    await select(MobileTab.messages);
     expect(ConversationPaneScope.isShownOf(chat.context()), isFalse);
     openWorkingChat(tester, messagesPane(tester), staged: () => false);
     await tester.pumpAndSettle();
@@ -3399,6 +3446,28 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     },
   );
+
+  testWidgets('an iPhone with an iPad-sized window keeps its own layout', (
+    tester,
+  ) async {
+    // A large or opened foldable iPhone reports a phone idiom: no iPad
+    // floating tabs, and Search stays in the list.
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    debugDeviceIsIPad = false;
+    addTearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      debugDeviceIsIPad = true;
+    });
+    await pumpMessages(tester, await buildHome());
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('tablet-bottom-tabs')), findsNothing);
+    expect(find.bySemanticsLabel('Open search'), findsOneWidget);
+    // The tab bar stays beside the list.
+    expect(find.byType(MessagesNavigationBar), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    debugDefaultTargetPlatformOverride = null;
+    debugDeviceIsIPad = true;
+  });
 
   testWidgets(
     'iOS shows Messages above filters with the native creation menu',

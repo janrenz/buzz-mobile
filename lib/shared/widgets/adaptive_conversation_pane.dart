@@ -15,8 +15,11 @@ import 'bottom_up_page_route.dart';
 import 'covered_route_keyboard_insets.dart';
 import 'ios_navigation_metrics.dart';
 import 'duo_workspace_scaffold.dart';
+import 'pane_divider.dart';
+import 'pane_widths.dart';
 
 import '../theme/theme.dart';
+import '../platform/device_idiom.dart';
 
 part 'adaptive_conversation_pane/bottom_controls_clearance.dart';
 part 'adaptive_conversation_pane/centered_conversation.dart';
@@ -59,6 +62,21 @@ Rect? bookDivisionOf(BuildContext context) {
   final native = IosNavigationMetrics.of(context);
   return native.windowSize == geometry.size ? native.bookDivision : null;
 }
+
+/// Narrowest list pane a dragged divider leaves.
+const minConversationListWidth = 260.0;
+
+/// Narrowest conversation a dragged list divider leaves beside the list.
+const minConversationDetailWidth = 420.0;
+
+/// Keeps a dragged list [width] usable in a workspace [contentWidth] wide.
+double clampListWidth(double width, double contentWidth) => width.clamp(
+  minConversationListWidth,
+  math.max(
+    minConversationListWidth,
+    math.min(contentWidth * 0.6, contentWidth - minConversationDetailWidth),
+  ),
+);
 
 double _splitListWidth(
   double width,
@@ -508,6 +526,9 @@ class AdaptiveConversationPane extends HookConsumerWidget {
     // Not disposed with the pane: a detail unmounting with the pane reports
     // after the frame, once the pane is gone.
     final mountedDetails = useMemoized(() => ValueNotifier(0));
+    final chosenListWidth = ref.watch(conversationListWidthProvider);
+    final resizing = useState(false);
+    final resizeOrigin = useRef(0.0);
     return ConversationPaneScope(
       controller: controller,
       active: active && (ModalRoute.isCurrentOf(context) ?? true),
@@ -538,7 +559,7 @@ class AdaptiveConversationPane extends HookConsumerWidget {
               .._compactSelection = !wide && selected != null;
             // Pane surfaces meet at the fold so their header backdrops remain
             // continuous. Content insets below keep controls out of its bounds.
-            final listWidth = wide
+            final defaultListWidth = wide
                 ? _splitListWidth(
                     contentWidth,
                     book,
@@ -547,11 +568,21 @@ class AdaptiveConversationPane extends HookConsumerWidget {
                     listWidthFraction,
                   )
                 : constraints.maxWidth;
+            // A dragged divider sets the list width, except on a fold, whose
+            // hinge decides it.
+            final resizable =
+                deviceIsIPad && wide && book == null && !expandList;
+            final listWidth = resizable && chosenListWidth != null
+                ? clampListWidth(chosenListWidth, contentWidth)
+                : defaultListWidth;
             final detailLeft =
                 book?.center.dx ?? (wide ? listWidth + leftInset + 1 : 0.0);
             return TweenAnimationBuilder<Offset>(
               tween: Tween(end: Offset(listWidth, detailLeft)),
-              duration: wide && !MediaQuery.disableAnimationsOf(context)
+              duration:
+                  wide &&
+                      !resizing.value &&
+                      !MediaQuery.disableAnimationsOf(context)
                   ? const Duration(milliseconds: 240)
                   : Duration.zero,
               curve: Curves.easeInOutCubic,
@@ -628,7 +659,15 @@ class AdaptiveConversationPane extends HookConsumerWidget {
                               (wide || selected != null || mounted > 0);
                           return Offstage(
                             offstage: !shown,
-                            child: TickerMode(enabled: shown, child: detail!),
+                            child: TickerMode(
+                              enabled: shown,
+                              // Beside the list, the detail starts away from
+                              // the window's corner.
+                              child: WindowCornerInset(
+                                start: wide ? 0 : WindowCornerInset.of(context),
+                                child: detail!,
+                              ),
+                            ),
                           );
                         },
                         child: MediaQueryOverride(
@@ -762,7 +801,47 @@ class AdaptiveConversationPane extends HookConsumerWidget {
                         ),
                       ),
                     ),
-                    if (wide && !expandList)
+                    if (resizable)
+                      Positioned(
+                        left:
+                            listWidth +
+                            leftInset +
+                            0.5 -
+                            paneDividerHitWidth / 2,
+                        top: 0,
+                        bottom: 0,
+                        width: paneDividerHitWidth,
+                        child: PaneDivider(
+                          label: 'Resize conversation list',
+                          onDragStart: () {
+                            resizeOrigin.value = listWidth;
+                            resizing.value = true;
+                          },
+                          onDrag: (delta) => ref
+                              .read(conversationListWidthProvider.notifier)
+                              .set(
+                                clampListWidth(
+                                  resizeOrigin.value + delta,
+                                  contentWidth,
+                                ),
+                              ),
+                          onDragEnd: () {
+                            resizing.value = false;
+                            final width = ref.read(
+                              conversationListWidthProvider,
+                            );
+                            if (width != null) {
+                              ref
+                                  .read(conversationListWidthProvider.notifier)
+                                  .set(width, save: true);
+                            }
+                          },
+                          onReset: () => ref
+                              .read(conversationListWidthProvider.notifier)
+                              .reset(),
+                        ),
+                      )
+                    else if (wide && !expandList)
                       Positioned(
                         left: listWidth + leftInset,
                         top: 0,

@@ -140,6 +140,8 @@ import 'reading_marks.dart';
 import 'message_row_cache.dart';
 import 'timeline_message.dart';
 import 'edit_authority.dart';
+import 'thread_side_panel.dart';
+import '../../shared/platform/device_idiom.dart';
 
 part 'channel_detail_page/message_list.dart';
 part 'channel_detail_page/initial_thread_route.dart';

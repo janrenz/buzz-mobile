@@ -97,3 +97,26 @@ class _TabBarFade extends StatelessWidget {
           ),
   );
 }
+
+/// The tab bar and New beside the list on a wide window that is not an
+/// iPad, such as an opened foldable or a large iPhone.
+Widget _listFooterBar(
+  BuildContext paneContext, {
+  required EdgeInsets insets,
+  required double? width,
+  required Widget Function(BuildContext) bar,
+}) => Positioned(
+  left: insets.left,
+  right: width == null ? insets.right : null,
+  width: width == null ? null : width - insets.left,
+  bottom: mobileTabBarBottom(paneContext),
+  height: mobileTabBarHeight,
+  child: _NativeControlsGate(
+    // Only iOS hides its native controls under a covering route; Android's
+    // New menu opens from this button.
+    builder: (gateContext, nativeControlsVisible) =>
+        defaultTargetPlatform != TargetPlatform.iOS || nativeControlsVisible
+        ? bar(gateContext)
+        : const SizedBox.shrink(),
+  ),
+);

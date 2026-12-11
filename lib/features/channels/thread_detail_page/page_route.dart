@@ -48,9 +48,17 @@ class ThreadPageRoute<T> extends ConversationPageRoute<T> {
 }
 
 /// Opens [thread] over the page at [context], unless covering that page
-/// would end a voice note being recorded.
+/// would end a voice note being recorded. A conversation with room for a
+/// thread beside it shows the thread there instead.
 Future<void> pushThreadPage(BuildContext context, ThreadDetailPage thread) {
   if (!mayCoverConversation(context)) return Future.value();
+  if (showThreadBeside(
+    context,
+    threadId: thread.threadHead.id,
+    builder: (_) => thread,
+  )) {
+    return Future.value();
+  }
   final below = ModalRoute.of(context);
   final overChannel = ProviderScope.containerOf(
     context,

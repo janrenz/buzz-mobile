@@ -39,3 +39,64 @@ bool _switchToCommunity(
   );
   return true;
 }
+
+/// The community avatar menu that leads every top-level page header.
+Widget _communityMenuButton({
+  required List<({String label, String symbol, VoidCallback onPressed})>
+  actions,
+  required String? icon,
+  required String name,
+  required String? relayUrl,
+  required bool Function() mayOpen,
+}) => defaultTargetPlatform == TargetPlatform.iOS
+    ? IosMessageCreateButton(
+        actions: actions,
+        dividerBefore: OrganizationEnvironment.enabled ? const {} : const {1},
+        avatarUrl: icon,
+        avatarInitial: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        accessibilityLabel: 'Community menu',
+        width: buzzNavigationActionSize,
+        height: buzzNavigationActionSize,
+        plain: false,
+      )
+    : AndroidExpandingMenuButton(
+        label: 'Community menu',
+        mayOpen: mayOpen,
+        actions: actions,
+        dividerBefore: OrganizationEnvironment.enabled ? const {} : const {1},
+        width: androidNavigationActionSize,
+        height: androidNavigationActionSize,
+        trigger: CommunityAvatar(
+          name: name,
+          relayUrl: relayUrl,
+          size: buzzNavigationAvatarSize,
+        ),
+      );
+
+/// The community menu's actions; null ones are left out.
+List<({String label, String symbol, VoidCallback onPressed})>
+_communityActions({
+  required VoidCallback switchCommunity,
+  required VoidCallback? invite,
+  required VoidCallback agents,
+  required VoidCallback? appearance,
+  required VoidCallback settings,
+}) => [
+  // An internal build reaches only its organization's community.
+  if (!OrganizationEnvironment.enabled)
+    (
+      label: 'Switch community',
+      symbol: 'arrow.left.arrow.right',
+      onPressed: switchCommunity,
+    ),
+  if (invite != null)
+    (label: 'Invite', symbol: 'person.badge.plus', onPressed: invite),
+  (label: 'Agents', symbol: 'agent', onPressed: agents),
+  if (appearance != null)
+    (
+      label: 'Appearance',
+      symbol: 'circle.lefthalf.filled',
+      onPressed: appearance,
+    ),
+  (label: 'Settings', symbol: 'gearshape', onPressed: settings),
+];

@@ -81,6 +81,7 @@ import 'reading_marks.dart';
 import 'saved_channel_page.dart';
 import 'timeline_message.dart';
 
+import 'thread_side_panel.dart';
 part 'thread_detail_page/nested_thread_summary_row.dart';
 part 'thread_detail_page/message_list.dart';
 part 'thread_detail_page/head_layout.dart';
