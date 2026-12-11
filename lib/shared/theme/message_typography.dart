@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'grid.dart';
 import 'text_theme.dart';
+import '../platform/device_idiom.dart';
 
 const _fontFamily = 'Inter';
 const _messageLetterSpacing = -0.45;
@@ -35,6 +39,27 @@ const messageBubbleVerticalInset = 10.0;
 
 /// Maximum text-bubble width relative to the screen, including padding.
 const messageTextMaxWidthFraction = 3 / 4;
+
+/// Longest a text bubble may grow on wide windows, including padding, so
+/// lines stay readable on tablets and in landscape.
+const messageTextMaxWidthCap = 680.0;
+
+/// The widest a text bubble may be in a window of [windowWidth].
+double messageTextMaxWidth(double windowWidth) => deviceIsIPad
+    ? math.min(
+        windowWidth * messageTextMaxWidthFraction,
+        messageTextMaxWidthCap,
+      )
+    : windowWidth * messageTextMaxWidthFraction;
+
+/// Space below a message row. On the iPad consecutive bubbles get room to
+/// breathe (6 pt inside a run, 8 pt after its last bubble); phones keep the
+/// tight stack of 1 and 2 pt.
+double messageRowGap({required bool endsRun}) {
+  final iPad = defaultTargetPlatform == TargetPlatform.iOS && deviceIsIPad;
+  if (iPad) return endsRun ? Grid.xxs : Grid.half + Grid.quarter;
+  return endsRun ? Grid.quarter : Grid.quarter / 2;
+}
 
 /// Base typography for message content.
 const messageBodyTextStyle = TextStyle(

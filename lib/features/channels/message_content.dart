@@ -573,8 +573,9 @@ class MessageContent extends HookConsumerWidget {
                     child: ConstrainedBox(
                       constraints: BoxConstraints(
                         maxWidth:
-                            MediaQuery.sizeOf(context).width *
-                                messageTextMaxWidthFraction +
+                            messageTextMaxWidth(
+                              MediaQuery.sizeOf(context).width,
+                            ) +
                             additionalTextWidth,
                       ),
                       child: MessageReplyDragTarget(

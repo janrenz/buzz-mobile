@@ -6,6 +6,7 @@ import 'shared/relay/thread_summary.dart';
 import 'dart:async';
 import 'dart:io';
 
+import 'shared/platform/device_idiom.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -62,6 +63,7 @@ Future<void> _startApp(Widget app, DiagnosticReporter reporter) async {
   // Pre-load preferences so the first frame uses the saved theme/accent.
   final prefs = await SharedPreferences.getInstance();
   await userAgent;
+  unawaited(loadDeviceIdiom());
 
   runApp(
     buildRootProviderScope(

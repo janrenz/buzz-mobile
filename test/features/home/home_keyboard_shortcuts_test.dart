@@ -16,6 +16,9 @@ import 'package:buzz/shared/read_state/read_state_provider.dart';
 import 'package:buzz/shared/relay/app_lifecycle_provider.dart';
 import 'package:buzz/shared/theme/theme.dart';
 import 'package:buzz/shared/widgets/adaptive_conversation_pane.dart';
+import 'package:buzz/shared/widgets/android_expanding_menu_button.dart';
+import 'package:buzz/shared/widgets/ios_message_create_button.dart';
+import 'package:buzz/shared/widgets/window_corner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -29,9 +32,17 @@ void main() {
   setUp(() {
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform_views,
-      (_) async => null,
+      (call) async => null,
     );
   });
+  // A tablet's tabs float at the bottom center of the window.
+  Future<void> selectTab(WidgetTester tester, MobileTab tab) async {
+    tester
+        .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
+        .selectTab(tab);
+    await tester.pumpAndSettle();
+  }
+
   tearDown(() {
     binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform_views,
@@ -82,8 +93,8 @@ void main() {
     (tester) async {
       final platform = defaultTargetPlatform;
       tester.view.devicePixelRatio = 1;
-      // An 11-inch iPad in landscape: the sidebar and conversation side by
-      // side.
+      // An 11-inch iPad in landscape: the list and conversation side by
+      // side, under the floating tabs.
       tester.view.physicalSize = const Size(1194, 834);
       addTearDown(tester.view.reset);
       await tester.pumpWidget(await buildHome());
@@ -105,15 +116,12 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      tester
-          .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
-          .selectTab(MobileTab.messages);
-      await tester.pumpAndSettle();
+      await selectTab(tester, MobileTab.messages);
       final pane = ConversationPaneScope.maybeOf(
         tester.element(find.text('Personal')),
       )!;
 
-      // Option+Down walks the sidebar's rows and wraps; Option+Up goes back.
+      // Option+Down walks the list's rows and wraps; Option+Up goes back.
       final visited = <String?>[];
       for (var i = 0; i < 3; i++) {
         await chord(
@@ -125,12 +133,11 @@ void main() {
       expect(visited.toSet(), {'general', 'random'});
       expect(visited[2], visited[0]);
       expect(find.byType(ChannelDetailPage), findsOneWidget);
-      // Side by side, Home's navigation stays under the sidebar instead of
-      // covering the conversation's composer.
-      expect(
-        tester.getRect(find.byType(MessagesNavigationBar)).right,
-        lessThanOrEqualTo(tester.getRect(find.byType(ChannelDetailPage)).left),
-      );
+      // Side by side, the tabs float at the window's bottom center, over the
+      // list and the conversation.
+      final tabs = tester.getRect(find.byType(MessagesNavigationBar));
+      expect(tabs.top, greaterThan(834 - 120));
+      expect(tabs.left, greaterThan(_listWidth / 2));
       await chord(
         LogicalKeyboardKey.arrowUp,
         modifiers: [LogicalKeyboardKey.altLeft],
@@ -241,13 +248,38 @@ void main() {
       );
       // Activity is a tab, so the shortcut selects it instead of pushing a
       // second page.
-      MessagesNavigationBar tabs() => tester.widget<MessagesNavigationBar>(
-        find.byType(MessagesNavigationBar),
-      );
-      expect(tabs().selectedTab, MobileTab.activity);
       expect(find.byType(ActivityPage), findsOneWidget);
-      tabs().selectTab(MobileTab.messages);
-      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
+            .selectedTab,
+        MobileTab.activity,
+      );
+      // The pages' own headers carry the community menu and Search, and
+      // the list's header clears iPadOS's window controls in the corner.
+      final ios = platform == TargetPlatform.iOS;
+      final communityMenu = find.byWidgetPredicate(
+        (w) => switch (w) {
+          IosMessageCreateButton(:final accessibilityLabel) =>
+            accessibilityLabel == 'Community menu',
+          AndroidExpandingMenuButton(:final label) => label == 'Community menu',
+          _ => false,
+        },
+      );
+      expect(
+        find.descendant(of: find.byType(ActivityPage), matching: communityMenu),
+        findsOneWidget,
+      );
+      expect(find.byTooltip('Hide sidebar'), findsNothing);
+      await selectTab(tester, MobileTab.messages);
+      expect(
+        WindowCornerInset.of(tester.element(find.text('Personal'))),
+        ios ? iPadWindowControlsInset : 0,
+      );
+      expect(
+        WindowCornerInset.of(tester.element(find.byType(ChannelDetailPage))),
+        0,
+      );
 
       await chord(LogicalKeyboardKey.comma, modifiers: [mod]);
       expect(find.text('Settings destination'), findsOneWidget);
@@ -304,7 +336,7 @@ void main() {
     },
   );
 
-  testWidgets('unread stepping skips a row the sidebar shows as read', (
+  testWidgets('unread stepping skips a row the list shows as read', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -343,10 +375,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    tester
-        .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
-        .selectTab(MobileTab.messages);
-    await tester.pumpAndSettle();
+    await selectTab(tester, MobileTab.messages);
     final pane = ConversationPaneScope.maybeOf(
       tester.element(find.text('Personal')),
     )!;
@@ -427,3 +456,6 @@ class _Lifecycle extends AppLifecycleNotifier {
   @override
   AppLifecycleState build() => AppLifecycleState.resumed;
 }
+
+/// The Messages list beside the conversation on an 11-inch iPad.
+const _listWidth = 320.0;

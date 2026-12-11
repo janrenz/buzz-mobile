@@ -14,6 +14,8 @@ import 'package:buzz/shared/widgets/adaptive_conversation_pane.dart';
 import 'package:buzz/shared/theme/theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:buzz/shared/widgets/pane_divider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
@@ -64,6 +66,55 @@ void main() {
       },
     );
   }
+
+  testWidgets('people drag the list divider and keep the width they chose', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 800);
+    addTearDown(tester.view.reset);
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final controller = ConversationPaneController();
+    addTearDown(controller.dispose);
+    Widget app() => ProviderScope(
+      overrides: [savedPrefsProvider.overrideWithValue(prefs)],
+      child: MaterialApp(
+        home: AdaptiveConversationPane(
+          controller: controller,
+          list: const Text('Chat list'),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app());
+    controller.open('one', (_) => const _Conversation());
+    await tester.pumpAndSettle();
+    double detailLeft() => tester.getTopLeft(find.byType(_Conversation)).dx;
+    expect(detailLeft(), 361);
+
+    final divider = find.byType(PaneDivider);
+    await tester.drag(divider, const Offset(80, 0));
+    await tester.pumpAndSettle();
+    expect(detailLeft(), 441);
+    // The conversation keeps a usable width however far the divider goes.
+    await tester.drag(divider, const Offset(2000, 0));
+    await tester.pumpAndSettle();
+    expect(detailLeft(), 721);
+
+    // The chosen width outlasts the app.
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(app());
+    controller.open('one', (_) => const _Conversation());
+    await tester.pumpAndSettle();
+    expect(detailLeft(), 721);
+
+    // Double tap returns to the default.
+    await tester.tap(divider);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(divider);
+    await tester.pumpAndSettle();
+    expect(detailLeft(), 361);
+  });
 
   testWidgets('a wide thread push slides the outgoing chat on iOS', (
     tester,

@@ -3,9 +3,11 @@ import 'package:buzz/features/channels/thread_follows/thread_follows_storage.dar
 import 'package:buzz/shared/widgets/sheet_action_section.dart';
 import 'package:buzz/shared/widgets/ios_composition_layer.dart';
 import 'package:buzz/shared/widgets/app_list_card.dart';
+
 import 'dart:ui' as ui;
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:buzz/shared/custom_emoji/custom_emoji.dart';
 import 'package:buzz/shared/custom_emoji/custom_emoji_provider.dart';
 import 'package:buzz/shared/emoji/emoji_data.dart';
@@ -238,6 +240,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 2));
       expect(longPresses, 1);
       await gesture.up();
+      await tester.pumpAndSettle();
+
+      // A primary trackpad click is a tap, but a secondary click opens the
+      // same actions as a hold.
+      final target = find.byKey(const ValueKey('ios-long-press-target'));
+      await tester.tap(target, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(longPresses, 1);
+      await tester.tap(
+        target,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+      expect(longPresses, 2);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
