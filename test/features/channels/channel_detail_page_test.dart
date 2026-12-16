@@ -156,6 +156,8 @@ import 'package:buzz/shared/widgets/skeleton.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/message_link_finders.dart';
+import 'package:buzz/features/channels/thread_side_panel.dart';
+import 'package:buzz/shared/widgets/pane_divider.dart';
 import '../../helpers/thread_ids.dart';
 import '../../helpers/widget_helpers.dart';
 

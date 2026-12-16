@@ -43,3 +43,39 @@ Future<void> _switchByKey(
   if (!mayDisturb(const _SwitchCommunity())) return;
   await ref.read(communityListProvider.notifier).switchCommunity(id);
 }
+
+/// The narrowest landscape iPad window that gives Home the whole workspace.
+const _landscapeTabletWidth = 1100.0;
+
+/// The community avatar menu that leads every top-level page header.
+Widget _communityMenuButton({
+  required List<({String label, String symbol, VoidCallback onPressed})>
+  actions,
+  required String? icon,
+  required String name,
+  required String? relayUrl,
+  required bool Function() mayOpen,
+}) => defaultTargetPlatform == TargetPlatform.iOS
+    ? IosMessageCreateButton(
+        actions: actions,
+        dividerBefore: OrganizationEnvironment.enabled ? const {} : const {1},
+        avatarUrl: icon,
+        avatarInitial: name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        accessibilityLabel: 'Community menu',
+        width: buzzNavigationActionSize,
+        height: buzzNavigationActionSize,
+        plain: false,
+      )
+    : AndroidExpandingMenuButton(
+        label: 'Community menu',
+        mayOpen: mayOpen,
+        actions: actions,
+        dividerBefore: OrganizationEnvironment.enabled ? const {} : const {1},
+        width: androidNavigationActionSize,
+        height: androidNavigationActionSize,
+        trigger: CommunityAvatar(
+          name: name,
+          relayUrl: relayUrl,
+          size: buzzNavigationAvatarSize,
+        ),
+      );

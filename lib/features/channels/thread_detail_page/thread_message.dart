@@ -205,9 +205,7 @@ class _ThreadMessage extends HookConsumerWidget {
               targetsOnly: true,
               child: Padding(
                 padding: EdgeInsets.only(
-                  bottom: endsDay
-                      ? 0
-                      : (showAvatar ? Grid.quarter : Grid.quarter / 2),
+                  bottom: endsDay ? 0 : messageRowGap(endsRun: showAvatar),
                 ),
                 child: MessageFooterLayout(
                   animateSize: true,

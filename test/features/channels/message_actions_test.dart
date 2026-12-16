@@ -238,6 +238,21 @@ void main() {
       await tester.pump(const Duration(milliseconds: 2));
       expect(longPresses, 1);
       await gesture.up();
+      await tester.pumpAndSettle();
+
+      // A primary trackpad click is a tap, but a secondary click opens the
+      // same actions as a hold.
+      final target = find.byKey(const ValueKey('ios-long-press-target'));
+      await tester.tap(target, kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+      expect(longPresses, 1);
+      await tester.tap(
+        target,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+      expect(longPresses, 2);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

@@ -79,6 +79,69 @@ void swipeReplyTests() {
     });
   }
 
+  testWidgets('a wide iPad window opens a thread beside its channel', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1366, 1024);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _buildTestable(
+        signingPubkey: 'self',
+        messages: [
+          _textMsg(id: threadIdRoot, pubkey: 'alice', content: 'Start here'),
+        ],
+        home: ChannelDetailPage(channel: _testChannel),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final channelRow = find.byKey(const ValueKey('message-row-$threadIdRoot'));
+    final channelLeft = tester.getTopLeft(channelRow).dx;
+    await tester.longPress(find.text('Start here'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+
+    // The thread sits in a side panel; the channel stays on screen beside it.
+    final thread = find.byType(ThreadDetailPage);
+    expect(tester.widget<ThreadDetailPage>(thread).threadHead.id, threadIdRoot);
+    expect(tester.getSize(thread).width, threadSidePanelWidth);
+    expect(tester.getTopRight(thread).dx, 1366);
+    expect(channelRow, findsOneWidget);
+    expect(tester.getTopLeft(channelRow).dx, channelLeft);
+
+    // Its divider drags like a split view's: left widens the thread, and a
+    // double tap returns it to the default width.
+    final divider = find.byType(PaneDivider);
+    await tester.drag(divider, const Offset(-100, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(thread).width, threadSidePanelWidth + 100);
+    expect(tester.getTopRight(thread).dx, 1366);
+    await tester.drag(divider, const Offset(2000, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(thread).width, minThreadSidePanelWidth);
+    await tester.tap(divider);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tap(divider);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(thread).width, threadSidePanelWidth);
+
+    // Back in the panel closes it and gives the channel its width again.
+    Navigator.of(tester.element(thread)).pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(ThreadDetailPage), findsNothing);
+    expect(channelRow, findsOneWidget);
+
+    // A phone-sized window keeps the pushed thread page.
+    tester.view.physicalSize = const Size(390, 844);
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('Start here'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reply'));
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(ThreadDetailPage)).width, 390);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('own message without replies offers a semantic Reply', (
     tester,
   ) async {
