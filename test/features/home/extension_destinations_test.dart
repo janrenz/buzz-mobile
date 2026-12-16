@@ -163,7 +163,7 @@ void main() {
     }
   });
 
-  testWidgets('extension destinations fit the iOS list pane and Duo rail', (
+  testWidgets('extension destinations fit the iPad tab bar and Duo rail', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -181,14 +181,15 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    // An iPad in portrait keeps the tabs in the narrow list pane, with no
-    // room for a button beside them, so every destination is in the menu.
+    // An iPad's tabs float over the whole window, with room for a button per
+    // destination beside them. The menu lists every destination too.
     tester.view.physicalSize = const Size(820, 1180);
     tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 20);
     tester.view.padding = tester.view.viewPadding;
     await tester.pumpWidget(await extensionHome(const [_ManyExtension()]));
     await tester.pumpAndSettle();
-    expect(find.byType(ExtensionDestinationButton), findsNothing);
+    expect(find.byType(ExtensionDestinationButton), findsNWidgets(5));
+    expect(tester.takeException(), isNull);
     await _openFromCommunityMenu(tester, 'Destination 5');
     await tester.pumpWidget(const SizedBox.shrink());
 

@@ -1,6 +1,8 @@
 import 'package:buzz/shared/widgets/native_profile_sheet.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:buzz/shared/widgets/android_expanding_menu_button.dart';
+import 'package:buzz/shared/platform/device_idiom.dart';
+import 'package:buzz/shared/widgets/window_corner.dart';
 import 'package:buzz/features/channels/channel_sections/pin_shortcuts.dart';
 import 'package:buzz/shared/widgets/bee_refresh_indicator.dart';
 import 'package:buzz/shared/widgets/concentric_sheet_surface.dart';
@@ -1552,6 +1554,71 @@ void main() {
       }
     }
   });
+
+  testWidgets('an iPad floats its tabs at the bottom center on every tab', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() => debugDeviceIsIPad = true);
+    for (final (size, iPad) in [
+      (const Size(1194, 834), true),
+      (const Size(834, 1194), true),
+      // A foldable iPhone opened to an iPad's size keeps its own layout.
+      (const Size(834, 1194), false),
+    ]) {
+      debugDeviceIsIPad = iPad;
+      tester.view.physicalSize = size;
+      await pumpMessages(tester, await buildHome(agentsTab: true));
+      for (final tab in [
+        MobileTab.messages,
+        MobileTab.home,
+        MobileTab.activity,
+        MobileTab.agents,
+      ]) {
+        final reason = '$size iPad: $iPad ${tab.name}';
+        tester
+            .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
+            .selectTab(tab);
+        await tester.pumpAndSettle();
+        final tabs = tester.getRect(find.byType(MessagesNavigationBar));
+        final newButton = tester.getRect(
+          find.byKey(const ValueKey('home-bottom-new')),
+        );
+        final center = (tabs.left + newButton.right) / 2;
+        expect(
+          center,
+          iPad
+              ? moreOrLessEquals(size.width / 2, epsilon: 2)
+              : lessThan(size.width / 3),
+          reason: reason,
+        );
+        expect(tabs.top, greaterThan(size.height - 120), reason: reason);
+        expect(
+          find.byType(MobileTabFooterBackdrop),
+          iPad ? findsNothing : findsOneWidget,
+          reason: reason,
+        );
+      }
+      // Activity's list ends above the tabs, and its header clears the
+      // window controls iPadOS draws in the corner.
+      tester
+          .widget<MessagesNavigationBar>(find.byType(MessagesNavigationBar))
+          .selectTab(MobileTab.activity);
+      await tester.pumpAndSettle();
+      final activity = tester.element(find.byType(ActivityPage));
+      final tabs = tester.getRect(find.byType(MessagesNavigationBar));
+      expect(
+        MediaQuery.viewPaddingOf(activity).bottom,
+        greaterThanOrEqualTo(size.height - tabs.top),
+      );
+      expect(
+        WindowCornerInset.of(activity),
+        iPad ? iPadWindowControlsInset : 0,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets(
     'an Activity chat owns Back and the Duo rail like a Messages one',

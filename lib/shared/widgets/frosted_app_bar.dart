@@ -27,6 +27,7 @@ import 'ios_glass_navigation_action.dart';
 import 'ios_navigation_bar.dart';
 import 'navigation_backdrop.dart';
 import 'navigation_button_group.dart';
+import 'window_corner.dart';
 export 'buzz_navigation_metrics.dart' show androidNavigationButtonStyle;
 export 'ios_navigation_bar.dart' show IosNavigationAction;
 
@@ -417,6 +418,9 @@ class FrostedAppBar extends StatelessWidget {
             ? Grid.gutter
             : Grid.xxs);
     final railInsets = duoContentInsetsOf(context);
+    // Clear of the iPadOS window controls when this header starts at the
+    // window's top-left corner.
+    final corner = WindowCornerInset.of(context);
     if (useNativeNavigation &&
         defaultTargetPlatform == TargetPlatform.iOS &&
         !nativeSuppressed) {
@@ -664,7 +668,9 @@ class FrostedAppBar extends StatelessWidget {
                 ),
                 Positioned(
                   top: nativeBarTop,
-                  left: insetNativeBar ? railInsets.left : 0,
+                  left:
+                      (insetNativeBar ? railInsets.left : 0) +
+                      (leadingAction != null ? corner : 0),
                   right: insetNativeBar ? railInsets.right : 0,
                   height: barHeight,
                   child: nativeBar,
@@ -709,7 +715,7 @@ class FrostedAppBar extends StatelessWidget {
                 if (nativeLargeTitleWithActions && leading != null)
                   PositionedDirectional(
                     top: actionsTop,
-                    start: horizontalInset + railInsets.left,
+                    start: horizontalInset + railInsets.left + corner,
                     height: 44,
                     child: leading!,
                   ),

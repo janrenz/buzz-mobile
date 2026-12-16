@@ -1,4 +1,5 @@
 import 'package:buzz/shared/theme/theme.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -126,5 +127,18 @@ void main() {
     expect(activityAvatarSize, 48);
     expect(compactMessageAvatarSize, 42);
     expect(messageAvatarContentGap, Grid.twelve);
+  });
+
+  test('text bubbles keep a readable width on wide iPad windows', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    for (final (window, expected) in [
+      (390.0, 292.5),
+      (744.0, 558.0),
+      (1194.0, 680.0),
+      (1366.0, 680.0),
+    ]) {
+      expect(messageTextMaxWidth(window), expected, reason: 'window $window');
+    }
   });
 }

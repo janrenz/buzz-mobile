@@ -402,7 +402,7 @@ Widget _workspaceList(
   required String? voiceKey,
   required bool wide,
   required bool hasRail,
-  required bool phoneNavigation,
+  required bool floatingTabs,
   required bool activitySelected,
   required bool activityChatShown,
   required double? sidebarWidth,
@@ -433,12 +433,12 @@ Widget _workspaceList(
       MediaQueryOverride(
         transform: (paneMedia) => paneMedia.copyWith(
           padding: paneMedia.padding.copyWith(
-            bottom: phoneNavigation
+            bottom: floatingTabs
                 ? barTop + tabBarReserve
                 : paneMedia.padding.bottom + (activitySelected ? 0 : footer),
           ),
           viewPadding: paneMedia.viewPadding.copyWith(
-            bottom: phoneNavigation
+            bottom: floatingTabs
                 ? tabBarReserve
                 : paneMedia.viewPadding.bottom +
                       (activitySelected ? 0 : footer),
@@ -446,7 +446,7 @@ Widget _workspaceList(
         ),
         child: destinations,
       ),
-      if ((wide && !hasRail) || phoneNavigation)
+      if (footer > 0 || (floatingTabs && !wide))
         _TabBarFade(
           width: barWidth,
           hidden: activityChatShown,
@@ -470,7 +470,7 @@ Widget _workspaceList(
             ),
           ),
         ),
-      if (wide && !hasRail) ...[
+      if (footer > 0) ...[
         Positioned(
           left: insets.left,
           right: barWidth == null ? insets.right : null,

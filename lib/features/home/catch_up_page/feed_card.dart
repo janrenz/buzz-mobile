@@ -556,7 +556,7 @@ class _FeedCard extends HookConsumerWidget {
       onTap: openCard,
       onTapHint: replyOnTap ? 'Reply' : null,
       child: Padding(
-        padding: const EdgeInsets.only(bottom: Grid.half),
+        padding: EdgeInsets.only(bottom: _cardGap(context)),
         child: InboxReadSwipe(
           id: item.id,
           onAction: () => markRead(item),

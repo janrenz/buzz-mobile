@@ -5,6 +5,7 @@ import 'package:buzz/features/activity/inbox_unread_provider.dart';
 import 'package:buzz/features/agents/agents_page.dart';
 import 'package:buzz/features/channels/channel.dart';
 import 'package:buzz/features/channels/channel_detail_page.dart';
+import 'package:buzz/features/channels/compose_bar.dart';
 import 'package:buzz/features/channels/channels_provider.dart';
 import 'package:buzz/features/channels/unread_badge/observed_unread_event.dart';
 import 'package:buzz/features/channels/me/me_section.dart';
@@ -125,12 +126,32 @@ void main() {
       expect(visited.toSet(), {'general', 'random'});
       expect(visited[2], visited[0]);
       expect(find.byType(ChannelDetailPage), findsOneWidget);
-      // Side by side, Home's navigation stays under the sidebar instead of
-      // covering the conversation's composer.
-      expect(
-        tester.getRect(find.byType(MessagesNavigationBar)).right,
-        lessThanOrEqualTo(tester.getRect(find.byType(ChannelDetailPage)).left),
-      );
+      // Navigation never covers the conversation's composer: it stays under
+      // the sidebar, or on an iPad floats below the room the chat leaves.
+      final tabBar = tester.getRect(find.byType(MessagesNavigationBar));
+      if (platform == TargetPlatform.iOS) {
+        expect(
+          // The bar's own padding reaches under the tabs; its field doesn't.
+          tester
+              .getRect(
+                find
+                    .descendant(
+                      of: find.byType(ComposeBar),
+                      matching: find.byType(FractionallySizedBox),
+                    )
+                    .first,
+              )
+              .bottom,
+          lessThanOrEqualTo(tabBar.top),
+        );
+      } else {
+        expect(
+          tabBar.right,
+          lessThanOrEqualTo(
+            tester.getRect(find.byType(ChannelDetailPage)).left,
+          ),
+        );
+      }
       await chord(
         LogicalKeyboardKey.arrowUp,
         modifiers: [LogicalKeyboardKey.altLeft],

@@ -20,6 +20,7 @@ import '../../shared/widgets/pinned_activity_controls.dart';
 import '../../shared/widgets/top_level_page_header.dart';
 import '../../shared/widgets/filter_chip_bar.dart';
 
+import '../../shared/platform/device_idiom.dart';
 import '../../shared/widgets/navigation_icon_button.dart';
 import '../../shared/widgets/sheet_action_section.dart';
 
@@ -52,6 +53,7 @@ import '../../shared/relay/relay.dart'
         mediaHttpClientProvider,
         mediaDiskCacheProvider,
         smallMediaImageProviders;
+import '../../shared/widgets/pane_widths.dart';
 import '../profile/profile_provider.dart';
 import '../activity/activity_page.dart';
 import '../activity/inbox_item.dart' show InboxFilter;
@@ -141,12 +143,15 @@ class HomePage extends HookConsumerWidget {
     // sidebar, so it never covers the conversation's composer.
     final ios = defaultTargetPlatform == TargetPlatform.iOS;
     final hasRail = ios && strip != null;
+    useListenable(deviceIdiomListenable);
     final window = MediaQuery.sizeOf(context);
     final fullWidthHome =
         ios &&
         wide &&
         window.width > window.height &&
-        (strip != null || bookDivisionOf(context) != null);
+        (strip != null ||
+            bookDivisionOf(context) != null ||
+            (deviceIsIPad && window.width >= _landscapeTabletWidth));
 
     final communitySurfaceProgress = useState(0.0);
     final voiceScope = ref.watch(meSyncProvider);
@@ -217,6 +222,9 @@ class HomePage extends HookConsumerWidget {
         (ios || strip == null || wide);
     final phoneNavigation = strip == null && !wide;
     final showProfile = ios && phoneNavigation;
+    // An iPad's tabs float at the window's bottom center, over the list and
+    // the conversation; its headers keep the menus a wide window has.
+    final floatingTabs = phoneNavigation || (deviceIsIPad && wide && !hasRail);
     final searchSelected =
         selectedTab.value == MobileTab.search &&
         (phoneNavigation || searchConversations.selectedId != null);
@@ -245,7 +253,7 @@ class HomePage extends HookConsumerWidget {
         (activitySelected
             ? activityConversations.selectedId == null
             : expandHome || conversations.selectedId == null);
-    final tabBarReserve = phoneNavigation
+    final tabBarReserve = floatingTabs
         ? mobileTabBarHeight + mobileTabBarBottomGap
         : 0.0;
     final safeBottom = MediaQuery.viewPaddingOf(context).bottom;
@@ -563,40 +571,15 @@ class HomePage extends HookConsumerWidget {
     ];
     // The community avatar menu that leads every top-level page header.
     Widget communityMenuButton([VoidCallback? openSwitcher]) =>
-        defaultTargetPlatform == TargetPlatform.iOS
-        ? IosMessageCreateButton(
-            actions: communityActions(
-              openSwitcher ?? () => communitySwitcher.value?.call(),
-            ),
-            dividerBefore: OrganizationEnvironment.enabled
-                ? const {}
-                : const {1},
-            avatarUrl: communityIcon,
-            avatarInitial: communityName.isEmpty
-                ? '?'
-                : communityName.characters.first.toUpperCase(),
-            accessibilityLabel: 'Community menu',
-            width: buzzNavigationActionSize,
-            height: buzzNavigationActionSize,
-            plain: false,
-          )
-        : AndroidExpandingMenuButton(
-            label: 'Community menu',
-            mayOpen: mayCover,
-            actions: communityActions(
-              openSwitcher ?? () => communitySwitcher.value?.call(),
-            ),
-            dividerBefore: OrganizationEnvironment.enabled
-                ? const {}
-                : const {1},
-            width: androidNavigationActionSize,
-            height: androidNavigationActionSize,
-            trigger: CommunityAvatar(
-              name: communityName,
-              relayUrl: community?.relayUrl,
-              size: buzzNavigationAvatarSize,
-            ),
-          );
+        _communityMenuButton(
+          actions: communityActions(
+            openSwitcher ?? () => communitySwitcher.value?.call(),
+          ),
+          icon: communityIcon,
+          name: communityName,
+          relayUrl: community?.relayUrl,
+          mayOpen: mayCover,
+        );
     final activityType = useValueNotifier(InboxFilter.all, [communityId]);
     final activitySender = useValueNotifier('Anyone', [communityId]);
     final (
@@ -791,10 +774,10 @@ class HomePage extends HookConsumerWidget {
           viewPadding: media.viewPadding.copyWith(bottom: bottom),
         );
     MediaQueryData overviewTabMedia(MediaQueryData media) =>
-        bottomRoom(media, phoneNavigation ? barTop : media.viewPadding.bottom);
+        bottomRoom(media, floatingTabs ? barTop : media.viewPadding.bottom);
 
     // The tab bar beside a tablet's list, which the list's content clears.
-    final footer = wide && !hasRail
+    final footer = wide && !hasRail && !floatingTabs
         ? mobileTabBarHeight + mobileTabBarBottomGap
         : 0.0;
     final destinations = IndexedStack(
@@ -876,7 +859,7 @@ class HomePage extends HookConsumerWidget {
                 child: MediaQueryOverride(
                   transform: (media) => bottomRoom(
                     media,
-                    phoneNavigation ? safeBottom : media.viewPadding.bottom,
+                    floatingTabs ? safeBottom : media.viewPadding.bottom,
                   ),
                   child: AdaptiveConversationDestination(
                     key: ObjectKey(
@@ -886,7 +869,7 @@ class HomePage extends HookConsumerWidget {
                     preferredListWidth: sidebarWidth,
                     // Its chat's rail controls sit below the workspace's.
                     listToolbarSlots: railSlots,
-                    detailBottomClearance: phoneNavigation
+                    detailBottomClearance: floatingTabs
                         ? conversationClearance
                         : 0,
                     child: MediaQueryOverride(
@@ -1010,7 +993,7 @@ class HomePage extends HookConsumerWidget {
       body: Scaffold(
         resizeToAvoidBottomInset: false,
         extendBody: true,
-        bottomNavigationBar: phoneNavigation
+        bottomNavigationBar: floatingTabs
             ? Padding(
                 padding: EdgeInsets.only(bottom: barBottom),
                 child: SizedBox(
@@ -1056,7 +1039,7 @@ class HomePage extends HookConsumerWidget {
             // gets it back, so a chat and its sheets lay out as they would
             // on the full screen.
             MediaQueryOverride(
-              transform: (media) => !phoneNavigation
+              transform: (media) => !floatingTabs
                   ? media
                   : media.copyWith(
                       viewPadding: media.viewPadding.copyWith(
@@ -1077,7 +1060,7 @@ class HomePage extends HookConsumerWidget {
                 child: AdaptiveConversationPane(
                   controller: conversations,
                   pauseCoveredList: false,
-                  detailBottomClearance: phoneNavigation
+                  detailBottomClearance: floatingTabs
                       ? conversationClearance
                       : 0,
                   strip: strip,
@@ -1108,7 +1091,7 @@ class HomePage extends HookConsumerWidget {
                           : null,
                       wide: wide,
                       hasRail: hasRail,
-                      phoneNavigation: phoneNavigation,
+                      floatingTabs: floatingTabs,
                       activitySelected: activitySelected,
                       activityChatShown: activityChatShown,
                       sidebarWidth: sidebarWidth,
@@ -1185,7 +1168,11 @@ class HomePage extends HookConsumerWidget {
         unawaited(Navigator.of(context).maybePop());
         return true;
       },
-      child: _InboxTouchGuard(child: workspace),
+      // The pages' headers clear the window's controls themselves.
+      child: WindowCornerInset.corner(
+        context,
+        child: _InboxTouchGuard(child: workspace),
+      ),
     );
     return defaultTargetPlatform == TargetPlatform.android
         ? MenuSnapshotBoundary(child: shortcuts)
