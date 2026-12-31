@@ -44,6 +44,9 @@ class _DictateButton extends ConsumerWidget {
       style: _composerIconStyle,
       icon: Badge(
         isLabelVisible: language != null,
+        // Clear of the microphone.
+        alignment: AlignmentDirectional.topStart,
+        offset: const Offset(-14, -8),
         label: ExcludeSemantics(
           child: Text(language?.name.toUpperCase() ?? ''),
         ),
