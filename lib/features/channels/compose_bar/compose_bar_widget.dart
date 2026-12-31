@@ -160,6 +160,8 @@ class ComposeBar extends HookConsumerWidget {
     );
     final uploadGeneration = useRef(0);
     final activeUploadCancellation = useRef<UploadCancellationToken?>(null);
+    // Set further down, where the member list is built.
+    final memberNames = useRef<List<MentionCandidate> Function()?>(null);
     final voiceNote = _useComposerVoiceNote(
       controller: controller,
       inputTool: inputTool,
@@ -173,6 +175,19 @@ class ComposeBar extends HookConsumerWidget {
       uploadError: uploadError,
       draftRevision: draftRevision,
       attachments: attachments,
+      vocabulary: () => dictationContext(
+        learned: ref.read(dictationVocabularyProvider),
+        names: [
+          for (final member in memberNames.value?.call() ?? const [])
+            member.label,
+          channelName,
+        ],
+        messages: [
+          for (final message
+              in (prefillScopeMessages ?? const []).reversed.take(50))
+            message.content,
+        ],
+      ),
     );
     usePinPopGuard(
       context,
@@ -280,6 +295,7 @@ class ComposeBar extends HookConsumerWidget {
       agentOwners: agentOwners,
     );
 
+    memberNames.value = memberMentionCandidates;
     final memberMentions = _useMemberMentions(memberMentionCandidates, [
       membersAsync.asData?.value,
       sessionStatus,
@@ -693,6 +709,7 @@ class ComposeBar extends HookConsumerWidget {
       // Another submission may have finished the same asynchronous checks.
       if (!context.mounted || isSending.value) return;
       isSending.value = true;
+      if (retry == null) voiceNote.learnCorrections(draft);
       try {
         if (queuedAttachments.isEmpty) {
           await _sendTextOnlyDraft(

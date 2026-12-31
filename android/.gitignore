@@ -14,3 +14,9 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Written by scripts/android-dictation.sh
+/tinyasr/target/
+/tinyasr/vendor/
+/app/src/main/assets/tinyasr/
+/app/src/main/jniLibs/

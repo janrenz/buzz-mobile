@@ -127,6 +127,7 @@ ComposerTranscription useComposerTranscription({
   required String scope,
   required String draftKey,
   required void Function(String text, String recordingId) onText,
+  List<String> Function()? vocabulary,
 }) {
   final prefs = ref.read(savedPrefsProvider);
   final key = 'composer_transcription:$scope';
@@ -149,6 +150,7 @@ ComposerTranscription useComposerTranscription({
   final speech = useRef<DeviceTranscription?>(null);
   final owner = useRef(scope)..value = scope;
   final insert = useRef(onText)..value = onText;
+  final expected = useRef(vocabulary)..value = vocabulary;
   final files = ref.read(composerTranscriptionFilesProvider);
   final factory = ref.read(deviceTranscriptionProvider);
 
@@ -390,6 +392,9 @@ ComposerTranscription useComposerTranscription({
       if (drafts.draftFor(draftKey)?.transcriptionId != path) {
         final native = factory();
         speech.value = native;
+        if (native case final VocabularyTranscription recognizer) {
+          recognizer.vocabulary = expected.value?.call() ?? const [];
+        }
         final text = await native
             .transcribe(path)
             .timeout(const Duration(seconds: 65));

@@ -52,8 +52,7 @@ class _ComposerControls extends StatelessWidget {
         const leadingStep = buttonWidth + Grid.xxs;
         const trailingStep = leadingStep + 6;
         const leading = leadingStep + buttonWidth + 2;
-        // Android has no device transcription backend yet, so no Dictate.
-        final showDictate = defaultTargetPlatform == TargetPlatform.iOS;
+        final showDictate = offersDictation;
         final trailingButtons = (showDictate ? 1 : 0) + (showSend ? 1 : 0);
         final trailing = trailingButtons == 0
             ? 0.0

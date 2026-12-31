@@ -964,8 +964,23 @@ void main() {
       expect(expandedDecoration.border, compactDecoration.border);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.byTooltip('Emoji'), findsOneWidget);
-      // Android has no transcription backend yet.
+      // This build bundles no Android recognizer.
       expect(find.byTooltip('Dictate'), findsNothing);
+    });
+
+    testWidgets('offers Dictate on Android when a recognizer is bundled', (
+      tester,
+    ) async {
+      debugAndroidDictationOverride = true;
+      addTearDown(() => debugAndroidDictationOverride = null);
+      await tester.pumpWidget(
+        _buildComposeBar(
+          uploadService: _FakeVoiceNoteUploadService(),
+          onSend: (_, _, {mediaTags = const []}) async {},
+        ),
+      );
+      await _expandComposer(tester);
+      expect(find.byTooltip('Dictate'), findsOneWidget);
     });
 
     testWidgets('opens a queued edit in the composer with its text focused', (

@@ -1,6 +1,22 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:uuid/uuid.dart';
+
+/// Whether this Android build bundles a recognizer. `scripts/android-dictation.sh`
+/// puts one in; the define makes the composer offer it.
+const _androidDictation = bool.fromEnvironment('BUZZ_ANDROID_DICTATION');
+
+/// Stands in for the build-time define in tests.
+@visibleForTesting
+bool? debugAndroidDictationOverride;
+
+/// Whether the composer offers Dictate on this platform.
+bool get offersDictation => switch (defaultTargetPlatform) {
+  TargetPlatform.iOS => true,
+  TargetPlatform.android => debugAndroidDictationOverride ?? _androidDictation,
+  _ => false,
+};
 
 /// On-device recognition of a finalized local audio file.
 abstract interface class DeviceTranscription {
@@ -10,14 +26,22 @@ abstract interface class DeviceTranscription {
   Future<void> cancel();
 }
 
+/// A recognizer that can be told which unusual words to expect.
+abstract interface class VocabularyTranscription {
+  set vocabulary(List<String> words);
+}
+
 /// Each capture owns an independent cancellation token.
 final deviceTranscriptionProvider = Provider<DeviceTranscription Function()>(
   (ref) => NativeDeviceTranscription.new,
 );
 
-class NativeDeviceTranscription implements DeviceTranscription {
+class NativeDeviceTranscription
+    implements DeviceTranscription, VocabularyTranscription {
   static const _channel = MethodChannel('buzz/transcription');
   final _id = const Uuid().v4();
+  @override
+  List<String> vocabulary = const [];
   @override
   Future<bool> isAvailable() async =>
       await _channel.invokeMethod<bool>('isAvailable') ?? false;
@@ -28,6 +52,7 @@ class NativeDeviceTranscription implements DeviceTranscription {
       (await _channel.invokeMethod<String>('transcribe', {
         'id': _id,
         'path': path,
+        'vocabulary': vocabulary,
       }))?.trim() ??
       '';
   @override

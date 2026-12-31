@@ -134,6 +134,18 @@ if (
     )
 }
 
+// Opt-in identity for a sideloaded release test build, so it installs beside
+// the store app. Store releases leave it unset.
+val testReleaseIdSuffix =
+    providers.environmentVariable("BUZZ_ANDROID_TEST_ID_SUFFIX").orNull?.takeIf { it.isNotBlank() }
+if (
+    testReleaseIdSuffix != null && !testReleaseIdSuffix.matches(Regex("""\.[a-z][a-z0-9_]*"""))
+) {
+    throw GradleException(
+        "BUZZ_ANDROID_TEST_ID_SUFFIX must match \\.[a-z][a-z0-9_]*, got: " + testReleaseIdSuffix,
+    )
+}
+
 // Release signing modes:
 //   - "upload-keystore" (default): sign with the CI-vended upload keystore;
 //     release builds fail loudly when any credential is missing.
@@ -214,6 +226,10 @@ android {
             }
         }
         release {
+            if (testReleaseIdSuffix != null) {
+                applicationIdSuffix = testReleaseIdSuffix
+                resValue("string", "app_name", "Buzz Test")
+            }
             if (hasUploadSigning) {
                 signingConfig = signingConfigs.getByName("upload")
             }

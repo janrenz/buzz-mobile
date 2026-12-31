@@ -1,0 +1,23 @@
+[package]
+name = "buzz_tinyasr"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "JNI bridge between Buzz for Android and the TinyASR on-device recognizer"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.21"
+libc = "0.2"
+# Checked out at a pinned commit by scripts/android-dictation.sh. A cargo git dependency would clone
+# more than 2 GB of model history.
+tinyasr = { path = "vendor/tinyasr" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true

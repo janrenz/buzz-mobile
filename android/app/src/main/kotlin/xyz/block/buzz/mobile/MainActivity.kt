@@ -163,7 +163,7 @@ class MainActivity : FlutterFragmentActivity() {
                 if (call.method == "hasHinge") result.success(hasHinge) else result.notImplemented()
             }
         conversationPopup = ConversationPopup(this, flutterEngine.dartExecutor.binaryMessenger)
-        deviceTranscriptionPlugin = DeviceTranscriptionPlugin(flutterEngine.dartExecutor.binaryMessenger)
+        deviceTranscriptionPlugin = DeviceTranscriptionPlugin(this, flutterEngine.dartExecutor.binaryMessenger)
         pushRegistrationPlugin = PushRegistrationPlugin(this, flutterEngine.dartExecutor.binaryMessenger)
         pushKeystorePlugin = PushKeystorePlugin(flutterEngine.dartExecutor.binaryMessenger)
         flutterEngine.platformViewsController.registry.registerViewFactory(

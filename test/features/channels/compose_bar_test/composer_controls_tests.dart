@@ -127,7 +127,9 @@ class _ComposerSpeechPrefs extends Fake implements SharedPreferences {
   }
 }
 
-class _ComposerSpeech implements DeviceTranscription {
+class _ComposerSpeech implements DeviceTranscription, VocabularyTranscription {
+  @override
+  List<String> vocabulary = const [];
   Completer<String> result = Completer<String>();
   Completer<void> started = Completer<void>();
   Completer<void> cancelled = Completer<void>();
@@ -641,6 +643,51 @@ void iosControlsTests() {
       );
       expect(prefs.getString(key), contains('Keep this draft.'));
       expect(files.deleted.where((p) => p.endsWith('.saved')), hasLength(1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
+    'dictation expects names from the channel and learns corrections on send',
+    (tester) async {
+      final speech = _ComposerSpeech();
+      final sent = <String>[];
+      await tester.pumpWidget(
+        _buildComposeBar(
+          uploadService: _FakeVoiceNoteUploadService(),
+          onSend: (text, _, {mediaTags = const []}) async => sent.add(text),
+          voiceNoteRecorderFactory: _FakeVoiceNoteRecorder.new,
+          overrides: [
+            composerTranscriptionFilesProvider.overrideWithValue(
+              _ComposerSpeechFiles(),
+            ),
+            deviceTranscriptionProvider.overrideWithValue(() => speech),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      Future<void> dictate(String heard) async {
+        await _tapComposerControl(tester, 'Dictate');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Stop recording'));
+        await tester.pump();
+        speech.result.complete(heard);
+        await tester.pumpAndSettle();
+      }
+
+      await dictate('Frag Krafti dazu');
+      expect(speech.vocabulary, contains('Buzz'));
+      expect(speech.vocabulary, isNot(contains('Crafti')));
+      await tester.enterText(find.byType(TextField), 'Frag Crafti dazu');
+      await tester.pumpAndSettle();
+      await _tapComposerControl(tester, 'Send');
+      await tester.pumpAndSettle();
+      expect(sent, ['Frag Crafti dazu']);
+
+      speech.reset();
+      await dictate('Danke');
+      expect(speech.vocabulary.first, 'Crafti');
       await tester.pumpWidget(const SizedBox.shrink());
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),

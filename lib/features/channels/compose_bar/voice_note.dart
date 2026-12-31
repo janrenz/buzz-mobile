@@ -10,6 +10,7 @@ class _ComposerVoiceNote {
     required this.onKeyboardHidden,
     required this.onDraftIdentityChanged,
     required this.insertedTranscriptionId,
+    required this.learnCorrections,
     required ValueNotifier<bool> isPreparing,
     required ValueNotifier<bool> isRecording,
     required ValueChanged<VoiceNoteRecording> onRecorded,
@@ -27,6 +28,9 @@ class _ComposerVoiceNote {
 
   /// The recording whose transcript the editor's next draft snapshot carries.
   final ObjectRef<String?> insertedTranscriptionId;
+
+  /// Compares the dictated draft with the text about to be sent.
+  final ValueChanged<String> learnCorrections;
 
   final ValueNotifier<bool> _isPreparing;
   final ValueNotifier<bool> _isRecording;
@@ -104,6 +108,7 @@ _ComposerVoiceNote _useComposerVoiceNote({
   required ValueNotifier<String?> uploadError,
   required ObjectRef<int> draftRevision,
   required _DraftAttachments attachments,
+  required List<String> Function() vocabulary,
 }) {
   final owner = useRef(scope)..value = scope;
   final isPreparing = useState(false);
@@ -111,13 +116,24 @@ _ComposerVoiceNote _useComposerVoiceNote({
   final dictating = useState(false);
   final availabilityCheck = useRef<Object?>(null);
   final insertedTranscriptionId = useRef<String?>(null);
+  // The draft as dictation last left it.
+  final dictatedDraft = useRef<String?>(null);
+  void learnCorrections(String corrected) {
+    final dictated = dictatedDraft.value;
+    dictatedDraft.value = null;
+    if (dictated == null) return;
+    ref.read(dictationVocabularyProvider.notifier).learn(dictated, corrected);
+  }
+
   final transcript = useComposerTranscription(
+    vocabulary: vocabulary,
     context: context,
     ref: ref,
     scope: scope,
     draftKey: draftKey,
     onText: (text, recordingId) {
       final existing = controller.text;
+      learnCorrections(existing);
       final separator =
           existing.isEmpty || existing.endsWith(' ') || existing.endsWith('\n')
           ? ''
@@ -134,6 +150,7 @@ _ComposerVoiceNote _useComposerVoiceNote({
       } finally {
         insertedTranscriptionId.value = null;
       }
+      dictatedDraft.value = result;
       isComposerExpanded.value = true;
       focusNode.requestFocus();
     },
@@ -144,6 +161,7 @@ _ComposerVoiceNote _useComposerVoiceNote({
     isRecording.value = false;
     dictating.value = false;
     availabilityCheck.value = null;
+    dictatedDraft.value = null;
   }, [isPreparing, isRecording, dictating, availabilityCheck]);
 
   void beginRecording() {
@@ -226,6 +244,7 @@ _ComposerVoiceNote _useComposerVoiceNote({
     onKeyboardHidden: beginRecording,
     onDraftIdentityChanged: resetForDraftIdentityChange,
     insertedTranscriptionId: insertedTranscriptionId,
+    learnCorrections: learnCorrections,
     isPreparing: isPreparing,
     isRecording: isRecording,
     onRecorded: dictating.value
