@@ -63,6 +63,7 @@ import 'me/me_chat_assistant.dart';
 import 'me/me_chat_settings.dart';
 import 'me/me_workspace_picker.dart';
 import 'me/me_messages_provider.dart';
+import '../../shared/extensions/extension_message_card.dart';
 import '../../shared/huddle/huddle.dart';
 import '../../shared/identity_names/identity_names.dart';
 import '../../shared/identity_names/identity_names_provider.dart';

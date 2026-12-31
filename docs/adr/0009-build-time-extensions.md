@@ -29,6 +29,8 @@ A distributor may compile in a destination that not everyone wants in their navi
 
 Sending several filters in one REQ needed one change to the shared relay session: a filter can stand for several (`NostrFilter.toReqFilters`), and the session spreads them into the REQ. Every existing filter still sends exactly one.
 
+An extension can also draw a card under a chat message, through `BuzzExtension.messageCard`, for example buttons for a message an agent writes in a form the extension knows. The app shows the message as usual and puts the first card an extension returns under its text, in conversations and threads alike. A card never replaces the message, so an extension that misreads one can't hide what was written. The extension sees each message the app draws, as it could by subscribing, and answers through the same `ExtensionHost`. The app asks again only when the message changes, and an extension that throws is reported and skipped.
+
 ## Building with extensions
 
 The API isn't published to a package host, so an extension package depends on it from this repository by git, pinned to a tag or commit, with the version it was written against:

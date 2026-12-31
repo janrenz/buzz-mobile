@@ -5,6 +5,14 @@ preview: a minor version (0.1 to 0.2) may break extensions, and a patch
 version won't. Each entry says what changed in meaning, not just in shape.
 The compiler catches renames and removals; read the entry for the rest.
 
+## 0.1.4
+
+- `BuzzExtension.messageCard` lets an extension draw a widget under a chat
+  message's text, in channels, direct messages and threads. It gets the
+  message as an `ExtensionMessage`. The first extension that returns a widget
+  wins, and the message stays visible. It defaults to `null`, so existing
+  extensions are unchanged.
+
 ## 0.1.3
 
 - `BuzzExtension.quietAgentConversations` lets an extension name

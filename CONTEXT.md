@@ -128,7 +128,7 @@ _Avoid_: DSN, Sentry project
 
 ### Build-time extension
 
-A Dart package compiled into a mobile build that adds top-level destinations to the app through the extension API. Which extensions a build includes is chosen at build time by whoever distributes it; this repository's builds include none. See [ADR 0009](docs/adr/0009-build-time-extensions.md).
+A Dart package compiled into a mobile build that adds top-level destinations to the app, or cards under chat messages, through the extension API. Which extensions a build includes is chosen at build time by whoever distributes it; this repository's builds include none. See [ADR 0009](docs/adr/0009-build-time-extensions.md).
 
 _Avoid_: Plugin, add-on, mini-app
 

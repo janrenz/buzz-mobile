@@ -89,6 +89,53 @@ abstract base class BuzzExtension {
   ValueListenable<QuietAgentConversations?>? quietAgentConversations(
     ExtensionHost host,
   ) => null;
+
+  /// A widget to draw under [message]'s text in a conversation, for example
+  /// buttons for a message the extension understands, or `null` (the
+  /// default) for none.
+  ///
+  /// The app calls this for every chat message it draws, on the UI thread,
+  /// and again when the message is edited. Decide from [message] alone and
+  /// return `null` quickly; do work in the widget instead. The message itself
+  /// always stays visible. When several extensions return a widget, the app
+  /// draws the first one's. The widget goes away when its row scrolls out of
+  /// view, so keep nothing in it that must survive.
+  ///
+  /// Anyone who can post in a conversation chooses a message's text, so don't
+  /// treat it as authority: check who wrote it, and have the user confirm
+  /// what matters.
+  Widget? messageCard(ExtensionHost host, ExtensionMessage message) => null;
+}
+
+/// A chat message as the app shows it (see [BuzzExtension.messageCard]).
+final class ExtensionMessage {
+  const ExtensionMessage({
+    required this.id,
+    required this.channelId,
+    required this.pubkey,
+    required this.createdAt,
+    required this.content,
+    this.rootId,
+  });
+
+  /// The message's event id. An edit keeps it.
+  final String id;
+
+  /// The channel's id, its `h` tag.
+  final String channelId;
+
+  /// The author's public key, lowercase hex.
+  final String pubkey;
+
+  /// Unix seconds.
+  final int createdAt;
+
+  /// The text, as last edited.
+  final String content;
+
+  /// The root event id of the thread the message is a reply in, or `null`
+  /// when it isn't a reply.
+  final String? rootId;
 }
 
 /// The conversations an extension names for [identity] (see

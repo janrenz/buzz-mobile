@@ -429,6 +429,17 @@ class _ThreadMessage extends HookConsumerWidget {
                                             ),
                                       ),
                                     ),
+                                    ExtensionMessageCard(
+                                      key: ValueKey(
+                                        'message-card-${message.id}',
+                                      ),
+                                      id: message.id,
+                                      channelId: channelId,
+                                      pubkey: message.pubkey,
+                                      createdAt: message.createdAt,
+                                      content: message.content,
+                                      rootId: message.rootId,
+                                    ),
                                   ],
                                 ),
                               ),

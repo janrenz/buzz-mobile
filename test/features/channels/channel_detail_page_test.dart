@@ -1,4 +1,6 @@
 import '../../shared/relay/buzz_v1/recorded_marks.dart';
+import 'package:buzz/shared/extensions/extension_registry.dart';
+import 'package:buzz_extension_api/buzz_extension_api.dart';
 import 'package:buzz/shared/relay/buzz_v1/activity_api.dart' show ReadIntent;
 import 'package:buzz/shared/relay/buzz_v1/activity_provider.dart'
     show buzzV1ActivityProvider, BuzzV1ActivitySwitch;
@@ -187,6 +189,7 @@ part 'channel_detail_page_test/hidden_tab_tests.dart';
 part 'channel_detail_page_test/action_row_tests.dart';
 part 'channel_detail_page_test/bubble_tests.dart';
 part 'channel_detail_page_test/message_width_tests.dart';
+part 'channel_detail_page_test/message_card_tests.dart';
 part 'channel_detail_page_test/author_visibility_tests.dart';
 part 'channel_detail_page_test/swipe_reply_tests.dart';
 part 'channel_detail_page_test/review_avatar_tests.dart';
@@ -1846,6 +1849,7 @@ void main() {
   actionRowTests();
   bubbleLayoutTests();
   messageWidthTests();
+  messageCardTests();
   swipeReplyTests();
   swipeReplyLinkTests();
   reviewAvatarTests();
