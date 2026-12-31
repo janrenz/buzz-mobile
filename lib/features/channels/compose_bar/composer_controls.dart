@@ -172,10 +172,7 @@ class _ComposerControls extends StatelessWidget {
                     child: Center(
                       child: SizedBox.square(
                         dimension: buttonWidth,
-                        child: IconButton(
-                          tooltip: 'Dictate',
-                          style: _composerIconStyle,
-                          icon: const Icon(BuzzIcons.mic, size: 24),
+                        child: _DictateButton(
                           onPressed: enabled ? onVoiceNote : null,
                         ),
                       ),

@@ -981,6 +981,39 @@ void main() {
       );
       await _expandComposer(tester);
       expect(find.byTooltip('Dictate'), findsOneWidget);
+
+      final calls = <MethodCall>[];
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      const channel = MethodChannel('buzz/transcription');
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return true;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(ComposeBar)),
+      );
+      Future<Object?> requestedLanguage() async {
+        calls.clear();
+        await container.read(deviceTranscriptionProvider)().isAvailable();
+        return (calls.single.arguments as Map)['language'];
+      }
+
+      expect(await requestedLanguage(), isNull);
+      await tester.longPress(find.byTooltip('Dictate'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.text('EN'), findsOneWidget);
+      expect(await requestedLanguage(), 'en');
+
+      await tester.longPress(find.byTooltip('Dictate in English'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Automatic'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Dictate'), findsOneWidget);
+      expect(await requestedLanguage(), isNull);
     });
 
     testWidgets('opens a queued edit in the composer with its text focused', (

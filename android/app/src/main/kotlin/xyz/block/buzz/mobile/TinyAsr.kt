@@ -41,6 +41,10 @@ object TinyAsr {
         return supportedLanguages((0 until locales.size()).map { locales[it].language })
     }
 
+    /** Only [chosen] when the person chose a language, else the device's. */
+    fun languagesFor(chosen: String?, context: Context): List<String> =
+        if (chosen == null) preferredLanguages(context) else supportedLanguages(listOf(chosen))
+
     fun supportedLanguages(preferred: List<String>): List<String> =
         preferred.filter { it in languages }.distinct()
 

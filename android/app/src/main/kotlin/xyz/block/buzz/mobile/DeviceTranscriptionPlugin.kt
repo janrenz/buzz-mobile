@@ -24,8 +24,9 @@ class DeviceTranscriptionPlugin(context: Context, messenger: BinaryMessenger) {
 
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         val id = call.argument<String>("id")
+        val languages = TinyAsr.languagesFor(call.argument<String>("language"), context)
         when (call.method) {
-            "isAvailable" -> result.success(isAvailable())
+            "isAvailable" -> result.success(isAvailable(languages))
             "cancel" -> {
                 if (id != null && owner == id) {
                     owner = null
@@ -38,7 +39,7 @@ class DeviceTranscriptionPlugin(context: Context, messenger: BinaryMessenger) {
                 when {
                     id == null || (call.method == "transcribe" && path == null) ->
                         result.error("arguments", "Invalid transcription request.", null)
-                    !isAvailable() ->
+                    !isAvailable(languages) ->
                         result.error(
                             "unavailable",
                             "On-device transcription is unavailable for this build or language.",
@@ -48,7 +49,7 @@ class DeviceTranscriptionPlugin(context: Context, messenger: BinaryMessenger) {
                         result.error("busy", "Another transcription is active.", null)
                     else -> {
                         val vocabulary = call.argument<List<String>>("vocabulary").orEmpty()
-                        run(id, path.takeIf { call.method == "transcribe" }, vocabulary, result)
+                        run(id, path.takeIf { call.method == "transcribe" }, languages, vocabulary, result)
                     }
                 }
             }
@@ -56,13 +57,17 @@ class DeviceTranscriptionPlugin(context: Context, messenger: BinaryMessenger) {
         }
     }
 
-    private fun isAvailable(): Boolean =
-        TinyAsr.isBundled(context) && TinyAsr.preferredLanguages(context).isNotEmpty()
+    private fun isAvailable(languages: List<String>): Boolean = TinyAsr.isBundled(context) && languages.isNotEmpty()
 
     /** Unpacks the models, then recognizes [path] when there is one. */
-    private fun run(id: String, path: String?, vocabulary: List<String>, result: MethodChannel.Result) {
+    private fun run(
+        id: String,
+        path: String?,
+        languages: List<String>,
+        vocabulary: List<String>,
+        result: MethodChannel.Result,
+    ) {
         owner = id
-        val languages = TinyAsr.preferredLanguages(context).joinToString(",")
         worker.execute {
             val outcome =
                 runCatching {
@@ -72,7 +77,7 @@ class DeviceTranscriptionPlugin(context: Context, messenger: BinaryMessenger) {
                     check(owner == id) { "cancelled" }
                     TinyAsr.transcribe(
                         models.path,
-                        languages,
+                        languages.joinToString(","),
                         vocabulary.joinToString("\n"),
                         recording.samples,
                         recording.sampleRate,
