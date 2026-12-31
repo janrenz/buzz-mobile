@@ -23,6 +23,7 @@ import 'package:buzz/features/channels/channels_provider.dart';
 import 'package:buzz/features/channels/message_actions.dart';
 import 'package:buzz/features/channels/message_long_press_region.dart';
 import 'package:buzz/features/channels/message_reply_drag_target.dart';
+import 'package:buzz/shared/read_aloud/read_aloud.dart';
 import 'package:buzz/shared/read_state/read_state_provider.dart';
 import 'package:buzz/features/channels/thread_follows/thread_follows_provider.dart';
 import 'package:buzz/features/channels/timeline_message.dart';
@@ -590,6 +591,39 @@ void main() {
       await tester.ensureVisible(find.text('Delete message'));
       expect(find.text('Delete message').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reads a message aloud and stops again', (tester) async {
+      final calls = <MethodCall>[];
+      const channel = MethodChannel('buzz/read_aloud');
+      final messenger = tester.binding.defaultBinaryMessenger
+        ..setMockMethodCallHandler(channel, (call) async {
+          calls.add(call);
+          return true;
+        });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final prefs = await _mockPrefs();
+      await _pumpMessageActionsPopover(
+        tester,
+        message: _message(),
+        prefs: prefs,
+      );
+      await tester.tap(find.text('Read aloud'));
+      await tester.pumpAndSettle();
+      expect(calls.single.arguments, {
+        'id': 'msg-1',
+        'parts': ['hello world'],
+      });
+
+      final container = ProviderScope.containerOf(
+        tester.element(
+          find.byKey(const ValueKey('message-actions-underlying-page')),
+        ),
+      );
+      expect(container.read(readAloudProvider), 'msg-1');
+      await container.read(readAloudProvider.notifier).stop();
+      expect(calls.last.method, 'stop');
+      expect(container.read(readAloudProvider), isNull);
     });
 
     testWidgets('shows parity actions for a regular message', (tester) async {
